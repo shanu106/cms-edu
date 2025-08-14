@@ -10,6 +10,7 @@ import AdminTeacherManagement from "./admin-teacher-management"
 import AdminCourseManagement from "./admin-course-management"
 import AdminResourceManagement from "./admin-resource-management"
 import TimetableGenerator from "./timetable-generator"
+import AdminStudentManagement from "./admin-student-management"
 
 interface Teacher {
   id: number
@@ -19,6 +20,13 @@ interface Teacher {
   availability: Record<string, string[]>
   maxHours: number
   department: string
+}
+interface students {
+  id: number
+  name: string
+  email: string
+  class: string
+  subjects: string[]
 }
 
 interface Course {
@@ -46,6 +54,8 @@ interface Resource {
 
 export default function AdminDashboard() {
   const [teachers, setTeachers] = useState<Teacher[]>([])
+  const [students, setstudents] = useState<students[]>([])
+
   const [courses, setCourses] = useState<Course[]>([])
   const [resources, setResources] = useState<Resource[]>([])
   const [generatedTimetable, setGeneratedTimetable] = useState<any>(null)
@@ -55,6 +65,30 @@ export default function AdminDashboard() {
   const { toast } = useToast()
 
   useEffect(() => {
+    setstudents([
+      {
+        id: 1,
+        name: "Meet pathak",
+        email: "meet@university.edu",
+        class: "first",
+        subjects: ["Mathematics", "Statistics"],
+      },
+      {
+        id: 2,
+        name: "richa sharma",
+        email: "richasharma@university.edu",
+        class:  "fourth",
+        subjects: ["General Physics", "Quantum Physics", "Thermodynamics"],
+        
+      },
+      {
+        id: 3,
+        name: "khushi verma",
+        email: "khushi@university.edu",
+        class:"third",
+        subjects: ["General Physics", "Quantum Physics", "Thermodynamics"],
+      },
+    ])
     setTeachers([
       {
         id: 1,
@@ -295,6 +329,40 @@ export default function AdminDashboard() {
       description: "The timetable has been successfully published to all users.",
     })
   }
+  // CRUD operations for students
+  const addStudent = (studentData: Omit<students, "id">) => {
+    const newStudent: students = {
+      ...studentData,
+      id: Date.now(),
+    }
+    setstudents([...students, newStudent])
+    toast({
+      title: "Student Added",
+      description: `${studentData.name} has been added to the system.`,
+    })
+  }
+
+  const updateStudent = (id: number, studentData: Partial<students>) => {
+    setstudents(students.map((student) => (student.id === id ? { ...student, ...studentData } : student)))
+    // Update courses that reference this teacher
+    if (studentData.name) {
+      setCourses(courses.map((course) => (course.teacherId === id ? { ...course, teacher: students.name } : course)))
+    }
+    toast({
+      title: "Teacher Updated",
+      description: "Teacher information has been updated successfully.",
+    })
+  }
+
+  const deleteStudent = (id: number) => {
+    const student = students.find((t) => t.id === id)
+  
+    setstudents(students.filter((student) => student.id !== id))
+    toast({
+      title: "student Removed",
+      description: `${student?.name} has been removed from the system.`,
+    })
+  }
 
   // CRUD operations for teachers
   const addTeacher = (teacherData: Omit<Teacher, "id">) => {
@@ -428,249 +496,270 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6 bg-white shadow-sm">
-            <TabsTrigger value="dashboard" className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              Dashboard
-            </TabsTrigger>
-            <TabsTrigger value="teachers" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Teachers
-            </TabsTrigger>
-            <TabsTrigger value="courses" className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4" />
-              Courses
-            </TabsTrigger>
-            <TabsTrigger value="resources" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              Resources
-            </TabsTrigger>
-            <TabsTrigger value="generation" className="flex items-center gap-2">
-              <RefreshCw className="h-4 w-4" />
-              Generate
-            </TabsTrigger>
-            <TabsTrigger value="publishing" className="flex items-center gap-2">
-              <Send className="h-4 w-4" />
-              Publish
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="dashboard" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white rounded-xl p-6 shadow-sm border">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Teachers</p>
-                    <p className="text-3xl font-bold text-blue-600">{teachers.length}</p>
-                  </div>
-                  <Users className="h-8 w-8 text-blue-600" />
-                </div>
-              </div>
-              <div className="bg-white rounded-xl p-6 shadow-sm border">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Active Courses</p>
-                    <p className="text-3xl font-bold text-green-600">{courses.length}</p>
-                  </div>
-                  <BookOpen className="h-8 w-8 text-green-600" />
-                </div>
-              </div>
-              <div className="bg-white rounded-xl p-6 shadow-sm border">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Available Resources</p>
-                    <p className="text-3xl font-bold text-purple-600">{resources.length}</p>
-                  </div>
-                  <Settings className="h-8 w-8 text-purple-600" />
-                </div>
-              </div>
-              <div className="bg-white rounded-xl p-6 shadow-sm border">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Total Students</p>
-                    <p className="text-3xl font-bold text-orange-600">
-                      {courses.reduce((sum, course) => sum + course.studentCount, 0)}
-                    </p>
-                  </div>
-                  <Calendar className="h-8 w-8 text-orange-600" />
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Button onClick={() => setActiveTab("teachers")} variant="outline" className="h-20 flex flex-col gap-2">
-                  <Users className="h-6 w-6" />
-                  Manage Teachers
-                </Button>
-                <Button onClick={() => setActiveTab("courses")} variant="outline" className="h-20 flex flex-col gap-2">
-                  <BookOpen className="h-6 w-6" />
-                  Manage Courses
-                </Button>
-                <Button
-                  onClick={() => setActiveTab("generation")}
-                  className="h-20 flex flex-col gap-2 bg-blue-600 hover:bg-blue-700"
-                >
-                  <RefreshCw className="h-6 w-6" />
-                  Generate Timetable
-                </Button>
-              </div>
-            </div>
-
-            {/* System Status */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border">
-              <h3 className="text-lg font-semibold mb-4">System Status</h3>
-              <div className="space-y-3">
-                {teachers.length === 0 && (
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>
-                      No teachers added yet. Add teachers to start creating your timetable.
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {courses.length === 0 && (
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>
-                      No courses added yet. Add courses to start creating your timetable.
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {resources.length === 0 && (
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>No resources added yet. Add resources like classrooms and labs.</AlertDescription>
-                  </Alert>
-                )}
-                {teachers.length > 0 && courses.length > 0 && resources.length > 0 && !generatedTimetable && (
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>System ready! You can now generate your timetable.</AlertDescription>
-                  </Alert>
-                )}
-                {generatedTimetable && !isPublished && (
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>
-                      Timetable generated but not published yet. Go to the Publish tab to share it.
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="teachers">
-            <AdminTeacherManagement
-              teachers={teachers}
-              onAddTeacher={addTeacher}
-              onUpdateTeacher={updateTeacher}
-              onDeleteTeacher={deleteTeacher}
-            />
-          </TabsContent>
-
-          <TabsContent value="courses">
-            <AdminCourseManagement
-              courses={courses}
-              teachers={teachers}
-              onAddCourse={addCourse}
-              onUpdateCourse={updateCourse}
-              onDeleteCourse={deleteCourse}
-            />
-          </TabsContent>
-
-          <TabsContent value="resources">
-            <AdminResourceManagement
-              resources={resources}
-              onAddResource={addResource}
-              onUpdateResource={updateResource}
-              onDeleteResource={deleteResource}
-            />
-          </TabsContent>
-
-          <TabsContent value="generation">
-            <TimetableGenerator
-              isGenerating={isGenerating}
-              onGenerate={generateOptimizedTimetable}
-              generatedTimetable={generatedTimetable}
-              teachers={teachers}
-              courses={courses}
-              resources={resources}
-            />
-          </TabsContent>
-
-          <TabsContent value="publishing" className="space-y-6">
-            <div className="bg-white rounded-xl p-6 shadow-sm border">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-800">Publishing & Distribution</h3>
-                  <p className="text-gray-600 mt-1">Share timetable with users and stakeholders</p>
-                </div>
-              </div>
-
-              {generatedTimetable ? (
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-4">
-                    <Button
-                      onClick={publishTimetable}
-                      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
-                      disabled={isPublished}
-                    >
-                      <Send className="h-4 w-4" />
-                      {isPublished ? "Published" : "Publish to All Users"}
-                    </Button>
-                    {isPublished && (
-                      <div className="flex items-center gap-2 text-green-600 font-medium">
-                        <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></div>
-                        Published successfully
+        <div className="flex flex-col md:flex-row gap-6">
+          {/* Sidebar TabsList */}
+          <div className="md:w-1/4 w-full">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
+              <TabsList className="flex md:flex-col flex-row w-full bg-white shadow-sm h-full">
+                <TabsTrigger value="dashboard" className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Dashboard
+                </TabsTrigger>
+                <TabsTrigger value="students" className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Students
+                </TabsTrigger>
+                <TabsTrigger value="teachers" className="flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  Teachers
+                </TabsTrigger>
+                <TabsTrigger value="courses" className="flex items-center gap-2">
+                  <BookOpen className="h-4 w-4" />
+                  Courses
+                </TabsTrigger>
+                <TabsTrigger value="resources" className="flex items-center gap-2">
+                  <Settings className="h-4 w-4" />
+                  Resources
+                </TabsTrigger>
+                <TabsTrigger value="generation" className="flex items-center gap-2">
+                  <RefreshCw className="h-4 w-4" />
+                  Generate
+                </TabsTrigger>
+                <TabsTrigger value="publishing" className="flex items-center gap-2">
+                  <Send className="h-4 w-4" />
+                  Publish
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+          {/* Main Content */}
+          <div className="md:w-3/4 w-full">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+              <TabsContent value="dashboard" className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="bg-white rounded-xl p-6 shadow-sm border">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Total Teachers</p>
+                        <p className="text-3xl font-bold text-blue-600">{teachers.length}</p>
                       </div>
+                      <Users className="h-8 w-8 text-blue-600" />
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-xl p-6 shadow-sm border">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Active Courses</p>
+                        <p className="text-3xl font-bold text-green-600">{courses.length}</p>
+                      </div>
+                      <BookOpen className="h-8 w-8 text-green-600" />
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-xl p-6 shadow-sm border">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Available Resources</p>
+                        <p className="text-3xl font-bold text-purple-600">{resources.length}</p>
+                      </div>
+                      <Settings className="h-8 w-8 text-purple-600" />
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-xl p-6 shadow-sm border">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-600">Total Students</p>
+                        <p className="text-3xl font-bold text-orange-600">
+                          {courses.reduce((sum, course) => sum + course.studentCount, 0)}
+                        </p>
+                      </div>
+                      <Calendar className="h-8 w-8 text-orange-600" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="bg-white rounded-xl p-6 shadow-sm border">
+                  <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Button onClick={() => setActiveTab("teachers")} variant="outline" className="h-20 flex flex-col gap-2">
+                      <Users className="h-6 w-6" />
+                      Manage Teachers
+                    </Button>
+                    <Button onClick={() => setActiveTab("courses")} variant="outline" className="h-20 flex flex-col gap-2">
+                      <BookOpen className="h-6 w-6" />
+                      Manage Courses
+                    </Button>
+                    <Button
+                      onClick={() => setActiveTab("generation")}
+                      className="h-20 flex flex-col gap-2 bg-blue-600 hover:bg-blue-700"
+                    >
+                      <RefreshCw className="h-6 w-6" />
+                      Generate Timetable
+                    </Button>
+                  </div>
+                </div>
+
+                {/* System Status */}
+                <div className="bg-white rounded-xl p-6 shadow-sm border">
+                  <h3 className="text-lg font-semibold mb-4">System Status</h3>
+                  <div className="space-y-3">
+                    {teachers.length === 0 && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                          No teachers added yet. Add teachers to start creating your timetable.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    {courses.length === 0 && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                          No courses added yet. Add courses to start creating your timetable.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    {resources.length === 0 && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>No resources added yet. Add resources like classrooms and labs.</AlertDescription>
+                      </Alert>
+                    )}
+                    {teachers.length > 0 && courses.length > 0 && resources.length > 0 && !generatedTimetable && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>System ready! You can now generate your timetable.</AlertDescription>
+                      </Alert>
+                    )}
+                    {generatedTimetable && !isPublished && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>
+                          Timetable generated but not published yet. Go to the Publish tab to share it.
+                        </AlertDescription>
+                      </Alert>
                     )}
                   </div>
+                </div>
+              </TabsContent>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-                    <div className="border rounded-lg p-4">
-                      <h4 className="font-medium mb-2">Email Notifications</h4>
-                      <p className="text-sm text-gray-600 mb-3">Send timetable updates to all teachers and students</p>
-                      <Button variant="outline" size="sm" disabled={!isPublished}>
-                        Send Emails
-                      </Button>
-                    </div>
-                    <div className="border rounded-lg p-4">
-                      <h4 className="font-medium mb-2">Export Options</h4>
-                      <p className="text-sm text-gray-600 mb-3">Download timetable in various formats</p>
-                      <div className="space-y-2">
-                        <Button variant="outline" size="sm" className="w-full bg-transparent" disabled={!isPublished}>
-                          Export as PDF
-                        </Button>
-                        <Button variant="outline" size="sm" className="w-full bg-transparent" disabled={!isPublished}>
-                          Export as Excel
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="border rounded-lg p-4">
-                      <h4 className="font-medium mb-2">Mobile App</h4>
-                      <p className="text-sm text-gray-600 mb-3">Sync with mobile applications</p>
-                      <Button variant="outline" size="sm" disabled={!isPublished}>
-                        Sync to Mobile
-                      </Button>
+              <TabsContent value="teachers">
+                <AdminTeacherManagement
+                  teachers={teachers}
+                  onAddTeacher={addTeacher}
+                  onUpdateTeacher={updateTeacher}
+                  onDeleteTeacher={deleteTeacher}
+                />
+              </TabsContent>
+              <TabsContent value="students">
+                <AdminStudentManagement
+                  students={students}
+                  onAddStudent={addStudent}
+                  onUpdateStudent={updateStudent}
+                  onDeleteStudent={deleteStudent}
+                />
+              </TabsContent>
+
+              <TabsContent value="courses">
+                <AdminCourseManagement
+                  courses={courses}
+                  teachers={teachers}
+                  onAddCourse={addCourse}
+                  onUpdateCourse={updateCourse}
+                  onDeleteCourse={deleteCourse}
+                />
+              </TabsContent>
+
+              <TabsContent value="resources">
+                <AdminResourceManagement
+                  resources={resources}
+                  onAddResource={addResource}
+                  onUpdateResource={updateResource}
+                  onDeleteResource={deleteResource}
+                />
+              </TabsContent>
+
+              <TabsContent value="generation">
+                <TimetableGenerator
+                  isGenerating={isGenerating}
+                  onGenerate={generateOptimizedTimetable}
+                  generatedTimetable={generatedTimetable}
+                  teachers={teachers}
+                  courses={courses}
+                  resources={resources}
+                />
+              </TabsContent>
+
+              <TabsContent value="publishing" className="space-y-6">
+                <div className="bg-white rounded-xl p-6 shadow-sm border">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-semibold text-gray-800">Publishing & Distribution</h3>
+                      <p className="text-gray-600 mt-1">Share timetable with users and stakeholders</p>
                     </div>
                   </div>
+
+                  {generatedTimetable ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center space-x-4">
+                        <Button
+                          onClick={publishTimetable}
+                          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
+                          disabled={isPublished}
+                        >
+                          <Send className="h-4 w-4" />
+                          {isPublished ? "Published" : "Publish to All Users"}
+                        </Button>
+                        {isPublished && (
+                          <div className="flex items-center gap-2 text-green-600 font-medium">
+                            <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse"></div>
+                            Published successfully
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                        <div className="border rounded-lg p-4">
+                          <h4 className="font-medium mb-2">Email Notifications</h4>
+                          <p className="text-sm text-gray-600 mb-3">Send timetable updates to all teachers and students</p>
+                          <Button variant="outline" size="sm" disabled={!isPublished}>
+                            Send Emails
+                          </Button>
+                        </div>
+                        <div className="border rounded-lg p-4">
+                          <h4 className="font-medium mb-2">Export Options</h4>
+                          <p className="text-sm text-gray-600 mb-3">Download timetable in various formats</p>
+                          <div className="space-y-2">
+                            <Button variant="outline" size="sm" className="w-full bg-transparent" disabled={!isPublished}>
+                              Export as PDF
+                            </Button>
+                            <Button variant="outline" size="sm" className="w-full bg-transparent" disabled={!isPublished}>
+                              Export as Excel
+                            </Button>
+                          </div>
+                        </div>
+                        <div className="border rounded-lg p-4">
+                          <h4 className="font-medium mb-2">Mobile App</h4>
+                          <p className="text-sm text-gray-600 mb-3">Sync with mobile applications</p>
+                          <Button variant="outline" size="sm" disabled={!isPublished}>
+                            Sync to Mobile
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-gray-500">
+                      <Calendar className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                      <h4 className="text-lg font-medium mb-2">No Timetable Generated</h4>
+                      <p className="mb-4">Generate a timetable first to enable publishing options.</p>
+                      <Button onClick={() => setActiveTab("generation")}>Go to Generation</Button>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="text-center py-12 text-gray-500">
-                  <Calendar className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <h4 className="text-lg font-medium mb-2">No Timetable Generated</h4>
-                  <p className="mb-4">Generate a timetable first to enable publishing options.</p>
-                  <Button onClick={() => setActiveTab("generation")}>Go to Generation</Button>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
       </div>
     </div>
   )
